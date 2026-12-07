@@ -1,0 +1,73 @@
+M<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AquaGuard AI – Shrimp Pond Water Quality</title>
+<style>
+:root{--bg:#eef4f3;--card:#fff;--ink:#0f2a2e;--mut:#5b7478;--line:#d5e2e1;--side:#0c3b42;--acc:#0f8b8d;--safe:#1f9d63;--warn:#d98a00;--crit:#d6372f}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;min-height:100vh}
+aside{width:230px;background:var(--side);color:#cfe6e6;padding:18px 12px;position:sticky;top:0;height:100vh;flex-shrink:0}
+aside h1{font-size:18px;margin:0 8px 2px;color:#fff}aside small{display:block;margin:0 8px 18px;opacity:.7}
+aside a{display:flex;justify-content:space-between;padding:9px 10px;border-radius:8px;color:inherit;text-decoration:none;margin-bottom:2px}
+aside a.on,aside a:hover{background:#14565f;color:#fff}aside .b{background:var(--crit);color:#fff;border-radius:10px;padding:0 7px;font-size:12px}
+main{flex:1;padding:24px;max-width:1100px;min-width:0}
+h2{margin:0 0 2px;font-size:26px}.sub{color:var(--mut);margin:0 0 18px}h3{margin:22px 0 10px;font-size:17px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.big{font-size:28px;font-weight:700}.mut{color:var(--mut);font-size:13px}
+.pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:600;color:#fff}
+.Safe{background:var(--safe)}.Warning{background:var(--warn)}.Critical{background:var(--crit)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.banner{border-radius:12px;padding:16px;color:#fff;margin-bottom:14px}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block}
+input,select{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;width:100%}label{font-size:13px;color:var(--mut)}
+.bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%}
+.note{font-size:12px;color:var(--mut);margin-top:22px}
+#chat{max-height:340px;overflow:auto}.m{padding:8px 12px;border-radius:12px;margin:6px 0;max-width:85%}.u{background:var(--acc);color:#fff;margin-left:auto}.a{background:#e3eeee}
+@media(max-width:760px){body{flex-direction:column}aside{width:100%;height:auto;position:static;display:flex;overflow-x:auto;gap:4px;padding:8px}aside h1,aside small{display:none}aside a{white-space:nowrap}main{padding:16px}}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style></head><body>
+<aside><h1>AquaGuard AI</h1><small>Water quality intelligence</small><nav id="nav"></nav></aside>
+<main id="app"></main>
+<script>
+const LIM={ph:[7.5,8.5,'pH',''],temp:[26,32,'Water temperature','°C'],do:[5,99,'Dissolved oxygen','mg/L'],nh3:[0,0.5,'Ammonia','mg/L']};
+const ponds=[{id:'P-01',name:'Godavari East',stage:'Grow-out (Day 62)'},{id:'P-02',name:'Krishna North',stage:'Juvenile (Day 34)'},{id:'P-03',name:'Coastal Bay',stage:'Pre-harvest (Day 96)'}];
+let readings=[
+{p:'P-03',t:'07 Dec, 08:00 am',ph:9.2,temp:31.8,do:3.2,nh3:1.4},{p:'P-02',t:'07 Dec, 08:00 am',ph:8.3,temp:30.9,do:4.4,nh3:0.72},{p:'P-01',t:'07 Dec, 08:00 am',ph:8,temp:30,do:6,nh3:0.2},
+{p:'P-03',t:'07 Dec, 05:00 am',ph:9.05,temp:31.2,do:2.86,nh3:1.35},{p:'P-02',t:'07 Dec, 05:00 am',ph:8.18,temp:30.4,do:4.05,nh3:0.71},{p:'P-01',t:'07 Dec, 05:00 am',ph:7.91,temp:29.7,do:5.63,nh3:0.23}];
+const issues=r=>{const o=[];if(r.ph<7.5||r.ph>8.5)o.push('pH '+r.ph);if(r.temp<26||r.temp>32)o.push('Temp '+r.temp);if(r.do<5)o.push('DO '+r.do);if(r.nh3>0.5)o.push('NH₃ '+r.nh3);return o};
+const score=r=>Math.min(100,Math.round(Math.max(0,r.ph>8.5?(r.ph-8.5)*40:r.ph<7.5?(7.5-r.ph)*40:0)+Math.max(0,(5-r.do))*15+Math.max(0,(r.nh3-0.5))*50+(r.temp>32?(r.temp-32)*8:0)+(issues(r).length?8:0)));
+const level=s=>s>=70?'Critical':s>=30?'Warning':'Safe';
+const latest=id=>readings.find(r=>r.p===id);
+const pill=l=>`<span class="pill ${l}">${l}</span>`;
+const col=l=>({Safe:'var(--safe)',Warning:'var(--warn)',Critical:'var(--crit)'}[l]);
+const rd=r=>`pH ${r.ph} · DO ${r.do} · NH₃ ${r.nh3}`;
+const status=()=>ponds.map(p=>{const r=latest(p.id),s=score(r);return{...p,r,s,l:level(s)}});
+const avg=k=>{const v=ponds.map(p=>latest(p.id)[k]);return v.reduce((a,b)=>a+b,0)/v.length};
+function pstat(k,v){const[a,b]=LIM[k];return v<a||v>b?(k==='temp'?'Warning':'Critical'):'Safe'}
+const alerts=()=>status().flatMap(p=>issues(p.r).map(i=>({p,i,l:p.l})));
+const pages={
+dashboard(){const st=status(),bad=st.filter(p=>p.l!=='Safe'),worst=st.some(p=>p.l==='Critical')?'Critical':bad.length?'Warning':'Safe';
+return`<h2>Dashboard</h2><p class="sub">Good morning, here is your farm today · Sri Lakshmi Aqua Farms</p>
+<div class="banner" style="background:${col(worst)}"><b>Overall water quality: ${worst}</b><br>${bad.length} of ${st.length} ponds have readings outside safe ranges. Review AI Risk Prediction for details.</div>
+<div class="grid"><div class="card"><div class="big">${st.length}</div><span class="mut">Ponds monitored</span></div><div class="card"><div class="big">${st.length-bad.length}</div><span class="mut">Safe ponds</span></div><div class="card"><div class="big">${bad.length}</div><span class="mut">Need attention</span></div><div class="card"><div class="big">${alerts().length}</div><span class="mut">Critical alerts</span></div></div>
+<h3>Key water parameters · farm average</h3><div class="grid">${Object.keys(LIM).map(k=>{const v=avg(k),s=pstat(k,v);return`<div class="card"><span class="mut">${LIM[k][2]}</span> ${pill(s)}<div class="big">${v.toFixed(2)} <small class="mut">${LIM[k][3]}</small></div><span class="mut">Ideal ${k==='do'?'≥ 5.0':k==='nh3'?'≤ 0.5':LIM[k][0]+' – '+LIM[k][1]}</span></div>`}).join('')}</div>
+<h3>Recent monitoring activity</h3><div class="card">${readings.slice(0,6).map(r=>{const l=level(score(r));return`<div class="row"><div><b>${r.p}</b> · Scheduled reading<br><span class="mut">${r.t} · ${rd(r)}</span></div>${pill(l)}</div>`}).join('')}</div>
+<h3>Pond status</h3><div class="card">${st.map(p=>`<div class="row"><div><b>${p.name}</b><br><span class="mut">${p.id} · ${p.stage}</span></div><div style="text-align:right">${pill(p.l)}<br><span class="mut">Risk score ${p.s}/100</span></div></div>`).join('')}</div>`},
+ponds(){return`<h2>Pond Management</h2><p class="sub">Your ponds and their current stage.</p><div class="grid">${status().map(p=>`<div class="card"><b>${p.name}</b> ${pill(p.l)}<br><span class="mut">${p.id} · ${p.stage}</span><div class="bar"><i style="width:${p.s}%;background:${col(p.l)}"></i></div><span class="mut">Risk ${p.s}/100</span><p class="mut">${rd(p.r)}</p></div>`).join('')}</div>`},
+input(){return`<h2>Water Data Input</h2><p class="sub">Enter a manual reading. It updates every page.</p><form class="card" id="f"><div class="grid"><div><label>Pond</label><select name="p">${ponds.map(p=>`<option value="${p.id}">${p.id} · ${p.name}</option>`).join('')}</select></div><div><label>pH</label><input name="ph" type="number" step="0.01" required></div><div><label>Temperature (°C)</label><input name="temp" type="number" step="0.1" required></div><div><label>Dissolved oxygen (mg/L)</label><input name="do" type="number" step="0.01" required></div><div><label>Ammonia (mg/L)</label><input name="nh3" type="number" step="0.01" required></div></div><p><button class="btn">Save reading</button></p></form>`},
+analysis(){return`<h2>AI Risk Prediction</h2><p class="sub">Rule-based risk score per pond.</p>${status().map(p=>`<div class="card" style="margin-bottom:12px"><b>${p.name} (${p.id})</b> ${pill(p.l)} <span class="mut">Risk ${p.s}/100</span><div class="bar"><i style="width:${p.s}%;background:${col(p.l)}"></i></div><p>${issues(p.r).length?'Out of range: '+issues(p.r).join(', ')+'.':'All parameters are within safe ranges.'}</p><p class="mut">${advice(p.r)}</p></div>`).join('')}`},
+alerts(){const a=alerts();return`<h2>Smart Alerts</h2><p class="sub">${a.length} active alerts.</p><div class="card">${a.length?a.map(x=>`<div class="row"><div><b>${x.p.id} · ${x.i}</b><br><span class="mut">${x.p.name}</span></div>${pill(x.l)}</div>`).join(''):'No active alerts. Readings are within safe ranges.'}</div>`},
+assistant(){return`<h2>AquaAssist</h2><p class="sub">Ask about pH, oxygen, ammonia, temperature or a pond.</p><div class="card"><div id="chat"><div class="m a">Hi! Ask me what to do about a pond, e.g. “What should I do for P-03?”</div></div><p><input id="q" placeholder="Type your question and press Enter"></p></div>`},
+analytics(){const w=420,h=150;return`<h2>Analytics &amp; History</h2><p class="sub">Dissolved oxygen by reading (older → newer).</p><div class="card">${ponds.map((p,i)=>{const d=readings.filter(r=>r.p===p.id).map(r=>r.do).reverse(),mx=8,pts=d.map((v,j)=>`${10+j*(w-20)/Math.max(1,d.length-1)},${h-10-v/mx*(h-20)}`).join(' ');return`<b>${p.id}</b> <span class="mut">${p.name}</span><svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" role="img" aria-label="DO trend ${p.id}"><line x1="10" x2="${w-10}" y1="${h-10-5/mx*(h-20)}" y2="${h-10-5/mx*(h-20)}" stroke="#d6372f" stroke-dasharray="4"/><polyline fill="none" stroke="#0f8b8d" stroke-width="3" points="${pts}"/></svg>`}).join('')}<p class="mut">Red dashed line = minimum safe oxygen (5.0 mg/L).</p></div><h3>History</h3><div class="card">${readings.map(r=>`<div class="row"><div><b>${r.p}</b> <span class="mut">${r.t}</span><br><span class="mut">${rd(r)} · ${r.temp}°C</span></div>${pill(level(score(r)))}</div>`).join('')}</div>`},
+settings(){return`<h2>Settings</h2><p class="sub">Safe ranges used for alerts.</p><div class="card">${Object.keys(LIM).map(k=>`<div class="row"><span>${LIM[k][2]}</span><b>${k==='do'?'≥ 5.0':k==='nh3'?'≤ 0.5':LIM[k][0]+' – '+LIM[k][1]} ${LIM[k][3]}</b></div>`).join('')}</div>`}};
+function advice(r){const t=[];if(r.do<5)t.push('Run aerators and reduce feeding to raise oxygen.');if(r.nh3>0.5)t.push('Exchange some water and check feed waste.');if(r.ph>8.5)t.push('Exchange water to lower pH; avoid liming.');if(r.ph<7.5)t.push('Apply agricultural lime to raise pH.');if(r.temp>32)t.push('Increase aeration and shade to cool the pond.');return t.join(' ')||'Keep up the current routine.'}
+function reply(q){q=q.toLowerCase();const m=q.match(/p-0[1-3]/i);if(m){const p=status().find(x=>x.id===m[0].toUpperCase());return`${p.id} (${p.name}) is ${p.l}, risk ${p.s}/100. ${advice(p.r)}`}
+if(/oxygen|do\b/.test(q))return'Low oxygen: run aerators, cut feed, avoid dawn feeding. Target ≥ 5.0 mg/L.';if(/ammonia|nh3/.test(q))return'High ammonia: partial water exchange, reduce feed, use probiotics. Target ≤ 0.5 mg/L.';if(/ph/.test(q))return'Keep pH between 7.5 and 8.5. High: exchange water. Low: apply lime.';if(/temp/.test(q))return'Ideal temperature is 26–32 °C. Use aeration and shade when hot.';return'Try asking about a pond (P-01, P-02, P-03), pH, oxygen, ammonia or temperature.'}
+const names={dashboard:'Dashboard',ponds:'Pond Management',input:'Water Data Input',analysis:'AI Risk Prediction',alerts:'Smart Alerts',assistant:'AquaAssist',analytics:'Analytics & History',settings:'Settings'};
+function render(){const k=(location.hash.slice(1)||'dashboard');const pg=pages[k]?k:'dashboard';
+document.getElementById('nav').innerHTML=Object.keys(names).map(n=>`<a href="#${n}" class="${n===pg?'on':''}">${names[n]}${n==='alerts'?`<span class="b">${alerts().length}</span>`:''}</a>`).join('');
+document.getElementById('app').innerHTML=pages[pg]()+'<p class="note">Demo prototype · simulated readings. Risk levels use demo threshold rules and are not scientifically validated.</p>';
+const f=document.getElementById('f');if(f)f.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));readings.unshift({p:d.p,t:new Date().toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}),ph:+d.ph,temp:+d.temp,do:+d.do,nh3:+d.nh3});location.hash='dashboard'};
+const q=document.getElementById('q');if(q)q.onkeydown=e=>{if(e.key!=='Enter'||!q.value.trim())return;const c=document.getElementById('chat'),t=q.value;c.innerHTML+=`<div class="m u"></div><div class="m a"></div>`;const ms=c.querySelectorAll('.m');ms[ms.length-2].textContent=t;ms[ms.length-1].textContent=reply(t);q.value='';c.scrollTop=1e9}}
+addEventListener('hashchange',render);render();
+</script></body></html>
